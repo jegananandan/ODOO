@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic[email]
+pydantic-settings
+pyjwt[crypto]
+passlib[bcrypt]
+python-multipart
+qrcode
+pillow
+pytest
+httpx
+python-dotenv
+
