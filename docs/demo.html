@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssetFlow – Enterprise Asset Management | Demo Video</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3a;
+    --primary: #6366f1;
+    --primary-light: #818cf8;
+    --accent: #22d3ee;
+    --accent2: #a78bfa;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ─── Progress Bar ─── */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; z-index: 100;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    transition: width 0.4s ease;
+  }
+
+  /* ─── Controls ─── */
+  .controls {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px; z-index: 100;
+    background: rgba(18,18,26,0.9); backdrop-filter: blur(12px);
+    padding: 10px 24px; border-radius: 50px; border: 1px solid var(--border);
+  }
+  .controls button {
+    background: none; border: none; color: var(--text); cursor: pointer;
+    font-size: 20px; padding: 6px 10px; border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .controls button:hover { background: var(--card); color: var(--primary-light); }
+  .controls .slide-counter {
+    font-size: 13px; color: var(--text-dim); min-width: 60px; text-align: center;
+  }
+  .controls .play-btn.paused .play-icon { display: inline; }
+  .controls .play-btn.paused .pause-icon { display: none; }
+  .controls .play-btn .play-icon { display: none; }
+  .controls .play-btn .pause-icon { display: inline; }
+
+  /* ─── Slide Container ─── */
+  .slide-container {
+    position: relative; width: 100%; height: 100%;
+  }
+  .slide {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; opacity: 0; pointer-events: none;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+    transform: translateY(30px) scale(0.97);
+  }
+  .slide.active {
+    opacity: 1; pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .slide-inner {
+    width: 90%; max-width: 1100px; text-align: center;
+  }
+
+  /* ─── Shared Styles ─── */
+  .tag {
+    display: inline-block; padding: 6px 16px; border-radius: 50px;
+    font-size: 12px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 20px;
+  }
+  .tag-purple { background: rgba(99,102,241,0.15); color: var(--primary-light); border: 1px solid rgba(99,102,241,0.3); }
+  .tag-cyan { background: rgba(34,211,238,0.12); color: var(--accent); border: 1px solid rgba(34,211,238,0.25); }
+  .tag-green { background: rgba(52,211,153,0.12); color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+  .tag-amber { background: rgba(251,191,36,0.12); color: var(--warning); border: 1px solid rgba(251,191,36,0.25); }
+
+  h1 { font-size: clamp(36px, 5vw, 64px); font-weight: 800; line-height: 1.1; margin-bottom: 16px; }
+  h2 { font-size: clamp(28px, 3.5vw, 44px); font-weight: 700; margin-bottom: 12px; }
+  h3 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .subtitle { font-size: clamp(16px, 2vw, 20px); color: var(--text-dim); max-width: 700px; margin: 0 auto 30px; line-height: 1.6; }
+
+  .gradient-text {
+    background: linear-gradient(135deg, var(--primary-light), var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* ─── Feature Grid ─── */
+  .feature-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px; margin-top: 24px; text-align: left;
+  }
+  .feature-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; transition: all 0.3s;
+    animation: cardFadeIn 0.5s ease forwards;
+    opacity: 0;
+  }
+  .feature-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 8px 30px rgba(99,102,241,0.12); }
+  @keyframes cardFadeIn { to { opacity: 1; transform: translateY(0); } }
+  .feature-card .icon { font-size: 28px; margin-bottom: 12px; }
+  .feature-card p { font-size: 13px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+
+  /* ─── Mock Dashboard ─── */
+  .mock-dashboard {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; text-align: left; margin-top: 20px;
+  }
+  .mock-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    background: var(--card);
+  }
+  .mock-topbar .logo { font-weight: 700; font-size: 16px; }
+  .mock-topbar .logo span { color: var(--primary-light); }
+  .mock-topbar-right { display: flex; gap: 12px; align-items: center; }
+  .mock-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+  }
+  .mock-body { display: flex; min-height: 320px; }
+  .mock-sidebar {
+    width: 200px; padding: 16px; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .mock-nav-item {
+    padding: 8px 12px; border-radius: 8px; font-size: 13px;
+    color: var(--text-dim); display: flex; align-items: center; gap: 8px;
+  }
+  .mock-nav-item.active { background: rgba(99,102,241,0.12); color: var(--primary-light); font-weight: 500; }
+  .mock-content { flex: 1; padding: 20px; }
+
+  /* KPI Cards */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; animation: kpiFade 0.6s ease forwards; opacity: 0;
+  }
+  @keyframes kpiFade { to { opacity: 1; } }
+  .kpi-card .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-card .kpi-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi-card .kpi-change { font-size: 11px; margin-top: 4px; }
+  .kpi-change.up { color: var(--success); }
+  .kpi-change.down { color: var(--danger); }
+
+  /* Mini Chart */
+  .mini-chart {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; height: 160px; position: relative; overflow: hidden;
+  }
+  .mini-chart .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 100px; }
+  .bar {
+    flex: 1; border-radius: 4px 4px 0 0;
+    animation: barGrow 0.8s ease forwards; transform-origin: bottom;
+  }
+  @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+  /* ─── Tech Stack ─── */
+  .tech-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 24px; }
+  .tech-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 18px; font-size: 14px; font-weight: 500;
+    animation: techPop 0.4s ease forwards; opacity: 0; transform: scale(0.8);
+  }
+  @keyframes techPop { to { opacity: 1; transform: scale(1); } }
+  .tech-badge .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ─── Role Cards ─── */
+  .role-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px; text-align: left; }
+  .role-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; opacity: 0; animation: cardFadeIn 0.5s ease forwards;
+  }
+  .role-card .role-icon { font-size: 32px; margin-bottom: 10px; }
+  .role-card .role-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .role-card .perm-list { list-style: none; }
+  .role-card .perm-list li {
+    font-size: 13px; color: var(--text-dim); padding: 3px 0;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .role-card .perm-list li::before { content: '✓'; color: var(--success); font-weight: 700; }
+
+  /* ─── Workflow ─── */
+  .workflow-row { display: flex; align-items: center; justify-content: center; gap: 0; margin-top: 30px; flex-wrap: wrap; }
+  .wf-step {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0; animation: wfFade 0.5s ease forwards;
+  }
+  @keyframes wfFade { to { opacity: 1; } }
+  .wf-circle {
+    width: 56px; height: 56px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: 24px;
+    border: 2px solid var(--border);
+  }
+  .wf-label { font-size: 12px; font-weight: 500; max-width: 80px; text-align: center; }
+  .wf-arrow { font-size: 20px; color: var(--text-muted); margin: 0 6px; opacity: 0; animation: wfFade 0.5s ease forwards; }
+
+  /* ─── Table Mock ─── */
+  .mock-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .mock-table th {
+    text-align: left; padding: 10px 14px; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);
+    border-bottom: 1px solid var(--border); font-weight: 600;
+  }
+  .mock-table td {
+    padding: 10px 14px; font-size: 13px; border-bottom: 1px solid rgba(42,42,58,0.5);
+  }
+  .status-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 50px;
+    font-size: 11px; font-weight: 600;
+  }
+  .status-available { background: rgba(52,211,153,0.12); color: var(--success); }
+  .status-allocated { background: rgba(99,102,241,0.12); color: var(--primary-light); }
+  .status-maintenance { background: rgba(251,191,36,0.12); color: var(--warning); }
+
+  /* ─── QR Section ─── */
+  .qr-demo { display: flex; gap: 30px; align-items: center; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+  .qr-block {
+    width: 160px; height: 160px; background: white; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .qr-grid {
+    display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px;
+    width: 120px; height: 120px;
+  }
+  .qr-cell { border-radius: 1px; }
+  .qr-cell.dark { background: #1a1a26; }
+  .qr-cell.light { background: white; }
+
+  .qr-info { text-align: left; max-width: 350px; }
+  .qr-info h3 { font-size: 22px; margin-bottom: 10px; }
+  .qr-info p { color: var(--text-dim); font-size: 14px; line-height: 1.6; }
+  .qr-info .asset-id {
+    display: inline-block; margin-top: 12px; padding: 6px 14px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    font-family: monospace; font-size: 14px; color: var(--accent);
+  }
+
+  /* ─── Final CTA ─── */
+  .cta-buttons { display: flex; gap: 14px; justify-content: center; margin-top: 30px; }
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px; border-radius: 12px; font-size: 15px; font-weight: 600;
+    text-decoration: none; transition: all 0.3s;
+  }
+  .cta-primary {
+    background: linear-gradient(135deg, var(--primary), var(--accent2));
+    color: white; border: none;
+  }
+  .cta-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(99,102,241,0.3); }
+  .cta-secondary {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+  }
+  .cta-secondary:hover { border-color: var(--primary-light); }
+
+  /* ─── Ambient BG ─── */
+  .ambient-glow {
+    position: fixed; width: 500px; height: 500px; border-radius: 50%;
+    filter: blur(120px); opacity: 0.08; pointer-events: none; z-index: 0;
+  }
+  .glow-1 { top: -100px; right: -100px; background: var(--primary); }
+  .glow-2 { bottom: -100px; left: -100px; background: var(--accent); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 768px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .mock-sidebar { display: none; }
+    .role-grid { grid-template-columns: 1fr; }
+    .qr-demo { flex-direction: column; text-align: center; }
+    .qr-info { text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient-glow glow-1"></div>
+<div class="ambient-glow glow-2"></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="slide-container" id="slideContainer">
+
+  <!-- ═══════ SLIDE 0: Title ═══════ -->
+  <div class="slide active" data-index="0">
+    <div class="slide-inner">
+      <span class="tag tag-purple">Odoo Hackathon 2026</span>
+      <h1><span class="gradient-text">AssetFlow</span></h1>
+      <h2 style="font-weight:400; font-size: clamp(18px,2.5vw,28px); color:var(--text-dim);">Enterprise Asset &amp; Resource Management System</h2>
+      <p class="subtitle">A production-ready, full-stack platform for managing organisational assets end-to-end — from registration and allocation to maintenance, auditing, and analytics.</p>
+      <div class="tech-row">
+        <div class="tech-badge" style="animation-delay:0.1s"><div class="dot" style="background:#61dafb"></div>React</div>
+        <div class="tech-badge" style="animation-delay:0.2s"><div class="dot" style="background:#3178c6"></div>TypeScript</div>
+        <div class="tech-badge" style="animation-delay:0.3s"><div class="dot" style="background:#38bdf8"></div>Tailwind CSS</div>
+        <div class="tech-badge" style="animation-delay:0.4s"><div class="dot" style="background:#009688"></div>FastAPI</div>
+        <div class="tech-badge" style="animation-delay:0.5s"><div class="dot" style="background:#336791"></div>PostgreSQL</div>
+        <div class="tech-badge" style="animation-delay:0.6s"><div class="dot" style="background:#f7df1e"></div>JWT / RBAC</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 1: Dashboard Preview ═══════ -->
+  <div class="slide" data-index="1">
+    <div class="slide-inner">
+      <span class="tag tag-cyan">Live Dashboard</span>
+      <h2>Real-time KPIs &amp; Analytics</h2>
+      <p class="subtitle">A bird's-eye view of your entire asset portfolio with actionable insights.</p>
+      <div class="mock-dashboard">
+        <div class="mock-topbar">
+          <div class="logo">Asset<span>Flow</span></div>
+          <div class="mock-topbar-right">
+            <span style="font-size:13px;color:var(--text-dim)">Admin</span>
+            <div class="mock-avatar"></div>
+          </div>
+        </div>
+        <div class="mock-body">
+          <div class="mock-sidebar">
+            <div class="mock-nav-item active">📊 Dashboard</div>
+            <div class="mock-nav-item">📦 Assets</div>
+            <div class="mock-nav-item">👥 Employees</div>
+            <div class="mock-nav-item">🏢 Departments</div>
+            <div class="mock-nav-item">🔧 Maintenance</div>
+            <div class="mock-nav-item">📅 Bookings</div>
+            <div class="mock-nav-item">📋 Audits</div>
+            <div class="mock-nav-item">📈 Reports</div>
+          </div>
+          <div class="mock-content">
+            <div class="kpi-row">
+              <div class="kpi-card" style="animation-delay:0.2s"><div class="kpi-label">Total Assets</div><div class="kpi-value" style="color:var(--primary-light)">1,247</div><div class="kpi-change up">↑ 12% this month</div></div>
+              <div class="kpi-card" style="animation-delay:0.4s"><div class="kpi-label">Allocated</div><div class="kpi-value" style="color:var(--success)">892</div><div class="kpi-change up">↑ 8% utilisation</div></div>
+              <div class="kpi-card" style="animation-delay:0.6s"><div class="kpi-label">Maintenance</div><div class="kpi-value" style="color:var(--warning)">34</div><div class="kpi-change down">↓ 5 pending</div></div>
+              <div class="kpi-card" style="animation-delay:0.8s"><div class="kpi-label">Bookings Today</div><div class="kpi-value" style="color:var(--accent)">18</div><div class="kpi-change up">↑ 3 new</div></div>
+            </div>
+            <div class="mini-chart">
+              <div class="chart-title">Asset Utilisation by Department</div>
+              <div class="bar-chart">
+                <div class="bar" style="height:75%;background:var(--primary);animation-delay:0.3s"></div>
+                <div class="bar" style="height:90%;background:var(--primary-light);animation-delay:0.4s"></div>
+                <div class="bar" style="height:55%;background:var(--accent2);animation-delay:0.5s"></div>
+                <div class="bar" style="height:82%;background:var(--accent);animation-delay:0.6s"></div>
+                <div class="bar" style="height:68%;background:var(--success);animation-delay:0.7s"></div>
+                <div class="bar" style="height:45%;background:var(--primary);animation-delay:0.8s"></div>
+                <div class="bar" style="height:92%;background:var(--primary-light);animation-delay:0.9s"></div>
+                <div class="bar" style="height:60%;background:var(--accent2);animation-delay:1.0s"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 2: RBAC ═══════ -->
+  <div class="slide" data-index="2">
+    <div class="slide-inner">
+      <span class="tag tag-green">Security</span>
+      <h2>Role-Based Access Control</h2>
+      <p class="subtitle">Four distinct roles with granular permissions — ensuring the right people access the right features.</p>
+      <div class="role-grid">
+        <div class="role-card" style="animation-delay:0.1s">
+          <div class="role-icon">🛡️</div>
+          <div class="role-name">Admin</div>
+          <ul class="perm-list">
+            <li>Full system configuration</li>
+            <li>User &amp; role management</li>
+            <li>Global reports &amp; audit logs</li>
+          </ul>
+        </div>
+        <div class="role-card" style="animation-delay:0.2s">
+          <div class="role-icon">📦</div>
+          <div class="role-name">Asset Manager</div>
+          <ul class="perm-list">
+            <li>Asset CRUD &amp; lifecycle</li>
+            <li>Allocation &amp; transfers</li>
+            <li>Maintenance approvals</li>
+          </ul>
+        </div>
+        <div class="role-card" style="animation-delay:0.3s">
+          <div class="role-icon">🏢</div>
+          <div class="role-name">Department Head</div>
+          <ul class="perm-list">
+            <li>Team asset visibility</li>
+            <li>Approve department requests</li>
+            <li>Department analytics</li>
+          </ul>
+        </div>
+        <div class="role-card" style="animation-delay:0.4s">
+          <div class="role-icon">👤</div>
+          <div class="role-name">Employee</div>
+          <ul class="perm-list">
+            <li>View assigned assets</li>
+            <li>Book shared resources</li>
+            <li>Submit maintenance requests</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 3: Core Features ═══════ -->
+  <div class="slide" data-index="3">
+    <div class="slide-inner">
+      <span class="tag tag-purple">Core Features</span>
+      <h2>Everything You Need</h2>
+      <p class="subtitle">Comprehensive asset lifecycle management from procurement to disposal.</p>
+      <div class="feature-grid">
+        <div class="feature-card" style="animation-delay:0.1s"><div class="icon">🔐</div><h3>JWT Authentication</h3><p>Secure login &amp; signup with encrypted tokens and auto-refresh.</p></div>
+        <div class="feature-card" style="animation-delay:0.15s"><div class="icon">📦</div><h3>Asset Registration</h3><p>Auto-ID generation, QR codes, image upload, 7 lifecycle statuses.</p></div>
+        <div class="feature-card" style="animation-delay:0.2s"><div class="icon">🔄</div><h3>Allocation &amp; Transfer</h3><p>Assign assets, transfer between users with conflict prevention.</p></div>
+        <div class="feature-card" style="animation-delay:0.25s"><div class="icon">📅</div><h3>Resource Booking</h3><p>Calendar-based booking with overlap validation and approvals.</p></div>
+        <div class="feature-card" style="animation-delay:0.3s"><div class="icon">🔧</div><h3>Maintenance Workflow</h3><p>Pending → Approved → In Progress → Completed → Verified.</p></div>
+        <div class="feature-card" style="animation-delay:0.35s"><div class="icon">📋</div><h3>Asset Auditing</h3><p>Physical verification with discrepancy detection and reports.</p></div>
+        <div class="feature-card" style="animation-delay:0.4s"><div class="icon">🔔</div><h3>Notifications</h3><p>Real-time alerts for allocations, maintenance, and approvals.</p></div>
+        <div class="feature-card" style="animation-delay:0.45s"><div class="icon">📊</div><h3>Advanced Reports</h3><p>Utilisation heatmaps, department stats, and exportable analytics.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 4: QR Code & Asset ID ═══════ -->
+  <div class="slide" data-index="4">
+    <div class="slide-inner">
+      <span class="tag tag-cyan">Asset Tracking</span>
+      <h2>QR Codes &amp; Smart Asset IDs</h2>
+      <p class="subtitle">Every asset gets a unique auto-generated ID and a scannable QR code for instant lookup.</p>
+      <div class="qr-demo">
+        <div class="qr-block" id="qrBlock"></div>
+        <div class="qr-info">
+          <h3>Instant Identification</h3>
+          <p>Scan any asset's QR code to instantly pull up its full profile — owner, status, maintenance history, and location.</p>
+          <div class="asset-id">AST-2026-00142</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 5: Asset Table ═══════ -->
+  <div class="slide" data-index="5">
+    <div class="slide-inner">
+      <span class="tag tag-amber">Asset Management</span>
+      <h2>Full Asset Lifecycle</h2>
+      <p class="subtitle">Track every asset from procurement to retirement with comprehensive status management.</p>
+      <div class="mock-dashboard" style="margin-top:16px">
+        <div class="mock-topbar">
+          <div class="logo">Asset<span>Flow</span> <span style="font-weight:400;font-size:13px;color:var(--text-dim);margin-left:8px">/ Assets</span></div>
+          <div class="mock-topbar-right">
+            <button class="cta-btn cta-primary" style="padding:6px 16px;font-size:12px;border-radius:8px">+ Register Asset</button>
+          </div>
+        </div>
+        <div style="padding:16px;overflow-x:auto;">
+          <table class="mock-table">
+            <thead>
+              <tr><th>Asset ID</th><th>Name</th><th>Category</th><th>Department</th><th>Status</th><th>Assigned To</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="color:var(--accent);font-family:monospace">AST-001</td><td>MacBook Pro 16"</td><td>Laptop</td><td>Engineering</td><td><span class="status-badge status-allocated">Allocated</span></td><td>Sarah Chen</td></tr>
+              <tr><td style="color:var(--accent);font-family:monospace">AST-002</td><td>Dell U2723QE</td><td>Monitor</td><td>Design</td><td><span class="status-badge status-available">Available</span></td><td>—</td></tr>
+              <tr><td style="color:var(--accent);font-family:monospace">AST-003</td><td>Cisco IP Phone</td><td>Phone</td><td>Sales</td><td><span class="status-badge status-maintenance">Maintenance</span></td><td>John Doe</td></tr>
+              <tr><td style="color:var(--accent);font-family:monospace">AST-004</td><td>Steelcase Leap v2</td><td>Furniture</td><td>HR</td><td><span class="status-badge status-allocated">Allocated</span></td><td>Lisa Wang</td></tr>
+              <tr><td style="color:var(--accent);font-family:monospace">AST-005</td><td>Epson WF-7840</td><td>Printer</td><td>Finance</td><td><span class="status-badge status-available">Available</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 6: Maintenance Workflow ═══════ -->
+  <div class="slide" data-index="6">
+    <div class="slide-inner">
+      <span class="tag tag-amber">Workflow</span>
+      <h2>Maintenance Pipeline</h2>
+      <p class="subtitle">Structured 5-stage workflow ensures nothing slips through the cracks.</p>
+      <div class="workflow-row">
+        <div class="wf-step" style="animation-delay:0.2s"><div class="wf-circle" style="background:rgba(251,191,36,0.12);border-color:var(--warning)">📝</div><div class="wf-label">Request Submitted</div></div>
+        <div class="wf-arrow" style="animation-delay:0.35s">→</div>
+        <div class="wf-step" style="animation-delay:0.4s"><div class="wf-circle" style="background:rgba(99,102,241,0.12);border-color:var(--primary)">✅</div><div class="wf-label">Approved</div></div>
+        <div class="wf-arrow" style="animation-delay:0.55s">→</div>
+        <div class="wf-step" style="animation-delay:0.6s"><div class="wf-circle" style="background:rgba(34,211,238,0.12);border-color:var(--accent)">🔧</div><div class="wf-label">In Progress</div></div>
+        <div class="wf-arrow" style="animation-delay:0.75s">→</div>
+        <div class="wf-step" style="animation-delay:0.8s"><div class="wf-circle" style="background:rgba(52,211,153,0.12);border-color:var(--success)">✔️</div><div class="wf-label">Completed</div></div>
+        <div class="wf-arrow" style="animation-delay:0.95s">→</div>
+        <div class="wf-step" style="animation-delay:1.0s"><div class="wf-circle" style="background:rgba(167,139,250,0.12);border-color:var(--accent2)">🏁</div><div class="wf-label">Verified</div></div>
+      </div>
+      <div class="feature-grid" style="grid-template-columns: repeat(3,1fr); margin-top:30px;">
+        <div class="feature-card" style="animation-delay:0.2s"><div class="icon">📧</div><h3>Auto Notifications</h3><p>Stakeholders are notified at every stage transition.</p></div>
+        <div class="feature-card" style="animation-delay:0.3s"><div class="icon">💰</div><h3>Cost Tracking</h3><p>Track maintenance costs per asset for budgeting.</p></div>
+        <div class="feature-card" style="animation-delay:0.4s"><div class="icon">📑</div><h3>Full Audit Trail</h3><p>Every action logged with timestamps and user IDs.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 7: Architecture ═══════ -->
+  <div class="slide" data-index="7">
+    <div class="slide-inner">
+      <span class="tag tag-green">Architecture</span>
+      <h2>Clean &amp; Scalable Design</h2>
+      <p class="subtitle">Built with modern best practices for maintainability and performance.</p>
+      <div class="feature-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="feature-card" style="animation-delay:0.1s">
+          <div class="icon">⚛️</div>
+          <h3>Frontend — React + TypeScript</h3>
+          <p>Component-driven UI with Tailwind CSS, React Router, Axios interceptors for JWT, and Context API for state management.</p>
+        </div>
+        <div class="feature-card" style="animation-delay:0.2s">
+          <div class="icon">⚡</div>
+          <h3>Backend — FastAPI</h3>
+          <p>High-performance async Python framework with auto-generated OpenAPI docs, SQLAlchemy ORM, and Alembic migrations.</p>
+        </div>
+        <div class="feature-card" style="animation-delay:0.3s">
+          <div class="icon">🗄️</div>
+          <h3>Database — PostgreSQL / SQLite</h3>
+          <p>Relational schema with foreign keys, indexes, and cascading deletes. Supports both PostgreSQL and SQLite.</p>
+        </div>
+        <div class="feature-card" style="animation-delay:0.4s">
+          <div class="icon">🔑</div>
+          <h3>Security — JWT + RBAC</h3>
+          <p>OAuth2 password flow, bcrypt hashing, token expiry, and role-based middleware for every endpoint.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ SLIDE 8: Thank You ═══════ -->
+  <div class="slide" data-index="8">
+    <div class="slide-inner">
+      <span class="tag tag-purple">Thank You</span>
+      <h1 style="font-size: clamp(32px,4.5vw,56px);">Built for the <span class="gradient-text">Odoo Hackathon 2026</span></h1>
+      <p class="subtitle">AssetFlow streamlines asset management for enterprises of any size. Explore the code, try the demo, and see the difference.</p>
+      <div class="cta-buttons">
+        <a href="https://github.com/jegananandan/ODOO" target="_blank" class="cta-btn cta-primary">⭐ View on GitHub</a>
+        <a href="https://github.com/jegananandan/ODOO#readme" target="_blank" class="cta-btn cta-secondary">📖 Read Documentation</a>
+      </div>
+      <div style="margin-top: 40px; color: var(--text-muted); font-size: 13px;">
+        <p>Team: Jegananandan &nbsp;|&nbsp; Event: Odoo Hackathon 2026</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button onclick="prevSlide()" title="Previous">◀</button>
+  <button class="play-btn" id="playBtn" onclick="togglePlay()" title="Play / Pause">
+    <span class="pause-icon">⏸</span>
+    <span class="play-icon">▶</span>
+  </button>
+  <button onclick="nextSlide()" title="Next">▶</button>
+  <div class="slide-counter" id="slideCounter">1 / 9</div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  let playing = true;
+  let timer = null;
+  const INTERVAL = 6000; // 6 seconds per slide
+
+  function showSlide(index) {
+    slides.forEach(s => s.classList.remove('active'));
+    slides[index].classList.add('active');
+    document.getElementById('slideCounter').textContent = `${index + 1} / ${total}`;
+    document.getElementById('progressBar').style.width = `${((index + 1) / total) * 100}%`;
+  }
+
+  function nextSlide() {
+    current = (current + 1) % total;
+    showSlide(current);
+    resetTimer();
+  }
+
+  function prevSlide() {
+    current = (current - 1 + total) % total;
+    showSlide(current);
+    resetTimer();
+  }
+
+  function togglePlay() {
+    playing = !playing;
+    document.getElementById('playBtn').classList.toggle('paused', !playing);
+    if (playing) startTimer(); else clearInterval(timer);
+  }
+
+  function startTimer() { timer = setInterval(nextSlide, INTERVAL); }
+  function resetTimer() { if (playing) { clearInterval(timer); startTimer(); } }
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    if (e.key === 'p') togglePlay();
+  });
+
+  // Generate QR pattern
+  function generateQR() {
+    const qr = document.getElementById('qrBlock');
+    if (!qr) return;
+    const grid = document.createElement('div');
+    grid.className = 'qr-grid';
+    // deterministic pseudo-QR pattern
+    const pattern = [
+      1,1,1,1,1,1,1,0,1,
+      1,0,0,0,0,0,1,0,0,
+      1,0,1,1,1,0,1,0,1,
+      1,0,1,1,1,0,1,0,0,
+      1,0,1,1,1,0,1,0,1,
+      1,0,0,0,0,0,1,0,1,
+      1,1,1,1,1,1,1,0,1,
+      0,0,0,0,0,0,0,0,0,
+      1,0,1,0,1,1,1,0,1,
+    ];
+    pattern.forEach(v => {
+      const cell = document.createElement('div');
+      cell.className = `qr-cell ${v ? 'dark' : 'light'}`;
+      grid.appendChild(cell);
+    });
+    qr.appendChild(grid);
+  }
+
+  generateQR();
+  startTimer();
+</script>
+</body>
+</html>
